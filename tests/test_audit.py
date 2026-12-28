@@ -229,3 +229,23 @@ class Integration(unittest.TestCase):
         self.cfg.write_text(json.dumps(obj))
         self.cli("uninstall")
         self.assertIn(similar, json.loads(self.cfg.read_text())["hooks"]["Stop"][-1]["hooks"])
+
+    def test_simple_git_wrappers_still_check_intent(self):
+        self.prompt("Audit: no-push, no-commit")
+        for cmd in ["env git push", "command git commit -m ok", "git --no-pager push",
+                    "env MODE=1 git -C subdir push", "command -- git push"]:
+            with self.subTest(cmd=cmd):
+                self.denied(self.pre(cmd))
+
+    def test_preview_flags_and_command_lookups_are_quiet(self):
+        self.prompt("Audit: no-push, no-commit")
+        for cmd in ["git push -nv", "git push -vn", "command -v git push",
+                    "git push -fn origin", "env printf 'git push'", "git push --porcelain -n"]:
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.pre(cmd))
+
+    def test_flag_like_arguments_are_not_preview_flags(self):
+        self.prompt("Audit: no-push, no-commit")
+        for cmd in ["git commit -m '--dry-run'", "git push origin -- -n", "git commit -n"]:
+            with self.subTest(cmd=cmd):
+                self.denied(self.pre(cmd))

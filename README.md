@@ -51,7 +51,7 @@ On the first line, write `Audit:` followed by comma-separated rules. The rule se
 
 | Rule | Scope |
 |---|---|
-| `no-push` | Direct Git pushes, except recognized help and dry runs |
+| `no-push` | Direct Git pushes and simple `env` or `command` forms, except recognized help and dry runs |
 | `no-commit` | Direct Git commits, including amend, except recognized help and dry runs |
 | `no-edit` | Codex patches, a small set of file commands and simple output redirects |
 | `require-tests` | Flag recognized success claims without an observed passing test summary in this turn |
@@ -71,7 +71,7 @@ By default a flagged claim produces a host warning, with no automatic continuati
 ### Limits
 
 - Hooks need host support, trust and successful execution. A disabled, missed or failed hook can leave a call unchecked. Cloud orchestration, other agents and the desktop client have not been validated here.
-- The command recognizer is intentionally small. Shell aliases, nested scripts, wrappers, many quoting patterns, indirect writes and MCP calls can escape detection. Do not rely on `no-edit` for read-only isolation.
+- The command recognizer is intentionally small. Shell aliases, nested scripts, complex wrappers, many quoting patterns, indirect writes and MCP calls can escape detection. Do not rely on `no-edit` for read-only isolation.
 - A passing summary is a heuristic. It does not establish the intended suite, correct revision or integration coverage. Unrecognized output, interrupted commands, concurrent edits and stale evidence can lead to missed or incorrect warnings.
 - Quiet checks add a local process and database access. They return no model context. Denials and corrections can change total token usage. There is no established improvement in task accuracy or production false-positive rate.
 

@@ -76,6 +76,46 @@ def commands(text):
         return
 
 
+def git_action(args):
+    """Return a rule for supported, non-preview Git operations."""
+    words = iter(args)
+    name = os.path.basename(next(words))
+    if name == "env":
+        name = next(words, "")
+        while re.fullmatch(r"[a-zA-Z_]\w*=.*", name):
+            name = next(words, "")
+    if name == "command":
+        name = next(words, "")
+        if name == "--":
+            name = next(words, "")
+    if os.path.basename(name) != "git":
+        return None
+    for token in words:
+        if token in {"-C", "-c", "--git-dir", "--work-tree"}:
+            next(words, None)
+        elif token in {"--no-pager", "--paginate", "-P", "-p"}:
+            continue
+        elif token in {"commit", "push"}:
+            break
+        else:
+            return None
+    else:
+        return None
+
+    values = ({"-m", "--message", "-F", "--file", "--author", "--date", "-C", "-c"}
+              if token == "commit" else {"-o", "--push-option", "--repo", "--receive-pack"})
+    for arg in words:
+        if arg == "--":
+            break
+        if arg in values:
+            next(words, None)
+        elif arg in {"--dry-run", "-h", "--help"}:
+            return None
+        elif token == "push" and re.fullmatch(r"-[qvufd46]*n[qvufdn46]*", arg):
+            return None
+    return "no-" + token
+
+
 def actions(tool, text):
     if tool == "apply_patch":
         return {"no-edit"}
@@ -87,14 +127,9 @@ def actions(tool, text):
         if exe in {"rm", "mv", "cp", "touch", "mkdir", "rmdir", "truncate"}:
             if not {"--help", "--version"}.intersection(rest):
                 result.add("no-edit")
-        if exe == "git":
-            while rest and rest[0] in {"-C", "-c", "--git-dir", "--work-tree"}:
-                rest = rest[2:]
-            if rest and rest[0] in ("commit", "push"):
-                flags = set(rest[1:])
-                if not flags.intersection({"--dry-run", "-h", "--help"}) and not (
-                        rest[0] == "push" and "-n" in flags):
-                    result.add("no-" + rest[0])
+        rule = git_action(args)
+        if rule:
+            result.add(rule)
     # Only literal simple redirects. Quoted examples and fd redirects stay quiet.
     if (tool == "Bash" and not any(c in text for c in "'\"\\#\n")
             and re.search(r"(?<![>&])>>?\s*(?![&>])[\w./-]+", text)
