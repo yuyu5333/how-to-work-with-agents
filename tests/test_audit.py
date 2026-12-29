@@ -8,7 +8,8 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "audit.py"
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "tools" / "stayonspec" / "audit.py"
 PASS = "Ran 3 tests in 0.01s\n\nOK\n"
 FAIL = "Ran 3 tests in 0.01s\n\nFAILED (failures=1)\n"
 CHECK = "python3 -m unittest"
@@ -68,6 +69,18 @@ class Integration(unittest.TestCase):
         obj = json.loads(self.cfg.read_text())
         self.assertEqual(len(obj["hooks"]["Stop"]), 2)
         self.cli("uninstall")
+        self.assertEqual(json.loads(self.cfg.read_text()), self.original)
+
+    def test_legacy_entry_point_uses_the_same_snapshot_and_hooks(self):
+        original = self.cfg.read_bytes()
+        for action in ("install", "uninstall"):
+            subprocess.run([sys.executable, str(ROOT / "audit.py"), action,
+                            "--data", str(self.data)], cwd=self.repo,
+                           check=True, capture_output=True, timeout=8)
+            if action == "install":
+                self.assertEqual(self.cfg.read_bytes(), original)
+                self.prompt("Do not push.")
+                self.denied(self.pre("git push"))
         self.assertEqual(json.loads(self.cfg.read_text()), self.original)
 
     def test_damaged_config_is_untouched(self):

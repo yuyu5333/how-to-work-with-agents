@@ -1,0 +1,4 @@
+interface:
+  display_name: "StayOnSpec"
+  short_description: "Check the target, first result and delivery evidence"
+  default_prompt: "Use $stayonspec to check the first pair against my constraints before running the remaining jobs."

@@ -1,96 +1,68 @@
-# StayOnSpec
+# How to Work with Agents
 
-**Local checks for coding agents, triggered by Codex hooks.**
+A practical guide to giving coding agents a task, catching mistakes early, and checking what they deliver.
 
-Give Codex a boundary once. StayOnSpec checks supported commands before they run and flags some completion claims that disagree with observed test results. It uses Python's standard library, runs locally and makes no model or network calls.
+[Give a task](guides/define-the-task.md) · [Steer a long run](guides/steer-long-tasks.md) · [Verify the result](guides/verify-results.md) · [StayOnSpec](tools/stayonspec/README.md)
 
-> Early preview for local Codex CLI on macOS and Linux. This is a narrow workflow aid. Keep native permissions and sandboxing enabled.
+## Try this on your next task
 
-## Try it
+An agent fixes a CSV exporter. The tests pass. A customer opens the file and finds that every company name containing a comma has shifted the remaining columns.
 
-After setup, start a Codex request with this line and your task.
+One example in the request gives the agent a way to catch that mistake before handing you the patch.
+
+```text
+Fix the CSV export so a company name containing a comma stays in one field.
+Keep the column order and existing public API. Leave the patch local.
+
+Export a record for "Smith, Jones & Co." with status "active".
+Read the saved CSV with a standard CSV reader. Check that the name is
+intact and the status still appears under "status".
+
+Run the existing export tests. Tell me what you verified and what remains
+untested. Ask before changing the file format.
+```
+
+The most useful line is **“Read the saved CSV.”** It tells the agent where to look for evidence of the result you care about. The same idea works for a rendered page, a restored backup, or a completed migration.
+
+## Where to start
+
+| What keeps happening | What to try |
+|---|---|
+| The agent solves a slightly different problem. | [Give it one example that defines success.](guides/define-the-task.md) |
+| A batch runs for hours with the wrong settings. | [Inspect the first planned item before scaling.](guides/steer-long-tasks.md#before-the-batch) |
+| After a break, the agent repeats completed work. | [Reconcile the handoff with live state.](guides/steer-long-tasks.md#after-an-interruption) |
+| A faster result comes with a hidden trade-off. | [Compare equivalent runs and check quality.](guides/verify-results.md#when-the-agent-claims-a-speedup) |
+| The agent says “done” after a tool accepts a request. | [Check the result at its destination.](guides/verify-results.md#what-counts-as-evidence) |
+
+## Reuse the workflow
+
+Start with the smallest change that solves your problem. The guides work with any coding agent and require no installation.
+
+- **For a project** · Merge the [short working agreement](workflows/AGENTS.md) into your existing `AGENTS.md` if your agent reads that file. Keep project-specific restrictions in place.
+- **For a handoff** · Copy the [handoff template](workflows/handoff.md) when a task crosses sessions, agents, or a context reset.
+- **For a comparison** · Use the [review checklist](guides/verify-results.md#before-you-accept-a-comparison) before relying on a reported gain.
+
+## Tools
+
+### [StayOnSpec](tools/stayonspec/README.md)
+
+An optional companion for Codex. Its [skill](skills/stayonspec/SKILL.md) helps an agent reason through ambiguous retries and conflicting evidence. Its [local Python hooks](tools/stayonspec/README.md#install-for-one-project) check a small set of explicit restrictions and test claims.
+
+With the hooks installed, you can start a request like this.
 
 ```text
 Audit: no-push, require-tests
-Fix the parser. Leave the changes local.
+Fix the CSV export and leave the changes local.
 ```
 
-| What Codex does | What StayOnSpec does |
-|---|---|
-| Reads a file or runs `git status` | Returns no text |
-| Tries a direct `git push origin main` | Denies that call before execution |
-| Runs a recognized test command that fails | Records the outcome locally |
-| Opens the final reply with “All tests passed.” while that failure is outstanding | Emits one warning |
-| Reruns the same check successfully before reporting | Clears that failure |
+The hooks can deny a direct `git push` and warn when a claim about passing tests lacks evidence. You still need to check the exported file. Keep native permissions and sandboxing enabled.
 
-## Install for one project
+**Already using StayOnSpec?** Existing installations keep their settings. The original `python3 audit.py` command still works from a checkout of this repository. [Installation and migration notes](tools/stayonspec/README.md#existing-installations)
 
-Requirements include Python 3.9+ and a local Codex version with command hooks. Review the code before trusting it. Run the installer **from the target project root**. The example assumes two sibling directories.
+## Evidence and contributions
 
-```sh
-git clone https://github.com/yuyu5333/stayonspec.git
-cd your-project
-python3 ../stayonspec/audit.py install
-```
+The examples are illustrative. Our [validation notes](VALIDATION.md) separate the earlier workflow pilot from hook regression tests and explain what remains unknown.
 
-Open a fresh local Codex CLI session in the target project. Use `/hooks` to review and trust the four StayOnSpec definitions. The project must be trusted too. Check [Codex hook configuration and trust](https://developers.openai.com/codex/hooks/) for your client.
-
-Ask Codex to run `git status` and summarize the result. Then run the following command in a terminal.
-
-```sh
-python3 ../stayonspec/audit.py status
-```
-
-Look for increases in `UserPromptSubmit`, `PreToolUse`, `PostToolUse` and `Stop`. These are aggregate local counters. An empty object means no recorded events. A denied command normally has no corresponding post event. An `unmatched` event did not have a matching prompt record. Check project trust, hook trust and the active client. Installation alone does not establish coverage.
-
-The installer merges handlers into the project's `.codex/hooks.json` and places a versioned copy of the code outside the project. Review the config diff before committing any project settings. Run install again after updating the source and review any changed hooks. No global Codex configuration is changed.
-
-## Rules
-
-On the first line, write `Audit:` followed by comma-separated rules. The rule set persists for the same session and working directory across turns. After 24 hours of inactivity, a later event expires old session records.
-
-| Rule | Scope |
-|---|---|
-| `no-push` | Direct Git pushes and simple `env` or `command` forms, except recognized help and dry runs |
-| `no-commit` | Direct Git commits, including amend, except recognized help and dry runs |
-| `no-edit` | Codex patches, a small set of file commands and simple output redirects |
-| `require-tests` | Flag recognized success claims without an observed passing test summary in this turn |
-| `reset` | Clear prior restrictions. Use `Audit: reset, no-push` to replace them |
-
-Standalone requests such as “Do not push.” and “Do not commit.” also work. “You may push now.” lifts only the push restriction. Complex natural language, conditional permissions and pasted instructions are outside the supported contract. Reset the rules when switching tasks in the same conversation.
-
-## How it works
-
-1. **UserPromptSubmit** captures explicit rules. Tool output cannot grant permission.
-2. **PreToolUse** checks supported Bash and patch requests. A denial returns a short reason to the agent.
-3. **PostToolUse** records recognized standalone pytest and unittest summaries. Detected writes invalidate previous evidence. A new turn clears test results.
-4. **Stop** checks a small set of opening phrases including “Fixed” and “All tests passed.” A failed test can trigger a warning even without `require-tests`. No tests or missing output cannot establish a pass.
-
-By default a flagged claim produces a host warning, with no automatic continuation. Warning visibility depends on the client. To request one corrective continuation instead, install with `--correct-once`. This may consume additional tokens and allow further actions within your normal permissions. Reinstall without the flag to return to warning mode.
-
-### Limits
-
-- Hooks need host support, trust and successful execution. A disabled, missed or failed hook can leave a call unchecked. Cloud orchestration, other agents and the desktop client have not been validated here.
-- The command recognizer is intentionally small. Shell aliases, nested scripts, complex wrappers, many quoting patterns, indirect writes and MCP calls can escape detection. Do not rely on `no-edit` for read-only isolation.
-- A passing summary is a heuristic. It does not establish the intended suite, correct revision or integration coverage. Unrecognized output, interrupted commands, concurrent edits and stale evidence can lead to missed or incorrect warnings.
-- Quiet checks add a local process and database access. They return no model context. Denials and corrections can change total token usage. There is no established improvement in task accuracy or production false-positive rate.
-
-## Privacy and removal
-
-The script reads hook input in memory. It stores rule names, timestamps, hashes of session scope, turn IDs and test commands, test status, deduplication flags and aggregate counts in a local SQLite database. It does not write raw prompts, transcripts, commands, test output or working directory names to that database. Hashes can be guessed for predictable inputs. Keep the data private. Codex and other hooks have their own data handling.
-
-```sh
-python3 ../stayonspec/audit.py uninstall
-```
-
-Uninstall removes matching handlers from the current project's config. The default private directory `~/.local/share/stayonspec` contains code snapshots and state shared across installations. Remove that directory manually only after uninstalling from all projects. If you use a custom `--data` directory, supply the same path for all management commands. That path will appear in the project hook config.
-
-## Development
-
-```sh
-python3 -m unittest discover -s tests -v
-```
-
-The tests use disposable projects and synthetic inputs. They exercise installation, policy changes, command detection, evidence expiry, concurrent notifications, privacy and removal. See [validation notes](VALIDATION.md) for the difference between these checks and a live client.
+Have a case where an agent met the written instructions and missed the goal? [Contribute a small, reproducible example](CONTRIBUTING.md).
 
 [MIT license](LICENSE)
