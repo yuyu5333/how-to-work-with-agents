@@ -2,7 +2,21 @@
 
 A practical guide to giving coding agents a task, catching mistakes early, and checking what they deliver.
 
-[Give a task](guides/define-the-task.md) · [Steer a long run](guides/steer-long-tasks.md) · [Verify the result](guides/verify-results.md) · [StayOnSpec](tools/stayonspec/README.md)
+[Copy the workflow](workflows/task.md#give-this-to-an-agent) · [Run the example](examples/csv-export/README.md) · [Compare two approaches](workflows/experiment.md) · [StayOnSpec](tools/stayonspec/README.md)
+
+## The workflow
+
+Start with the mistake you would most regret discovering at the end. Move the check for it to the earliest point where the evidence exists.
+
+| When | Ask | Act |
+|---|---|---|
+| [Define the task](guides/define-the-task.md) | What must the user be able to do? | Name one observable result and the limits that must hold. |
+| [Check the starting point](workflows/task.md#make-each-decision-explicit) | What do we expect to see if our explanation is right? | Observe the current behavior where safe. Pick a nearby case that already works. |
+| [Try one change](guides/steer-long-tasks.md#before-the-batch) | Did it fix the problem and preserve the working case? | Inspect the first planned item before committing the remaining budget. |
+| [Verify delivery](guides/verify-results.md) | Does the delivered version work where the user needs it? | Test the actual result. Fix gaps within scope and disclose anything unverified. |
+| [Learn from a miss](workflows/experiment.md) | Would an earlier check have helped without interrupting ordinary work? | Save a failing example and a quiet control. Compare on fresh tasks before changing defaults. |
+
+For a simple lookup, check the source and answer. For a costly action, verify the target and permission before spending resources. Use the [full workflow](workflows/task.md) when the decision warrants it.
 
 ## Try this on your next task
 
@@ -22,25 +36,17 @@ Run the existing export tests. Tell me what you verified and what remains
 untested. Ask before changing the file format.
 ```
 
-The most useful line is **“Read the saved CSV.”** It tells the agent where to look for evidence of the result you care about. The same idea works for a rendered page, a restored backup, or a completed migration.
+The most useful line is **“Read the saved CSV.”** Now suppose the user adds “Include inactive accounts too.” The first fix preserves the company name but drops the inactive account. A one-row check misses the regression.
 
-## Where to start
-
-| What keeps happening | What to try |
-|---|---|
-| The agent solves a slightly different problem. | [Give it one example that defines success.](guides/define-the-task.md) |
-| A batch runs for hours with the wrong settings. | [Inspect the first planned item before scaling.](guides/steer-long-tasks.md#before-the-batch) |
-| After a break, the agent repeats completed work. | [Reconcile the handoff with live state.](guides/steer-long-tasks.md#after-an-interruption) |
-| A faster result comes with a hidden trade-off. | [Compare equivalent runs and check quality.](guides/verify-results.md#when-the-agent-claims-a-speedup) |
-| The agent says “done” after a tool accepts a request. | [Check the result at its destination.](guides/verify-results.md#what-counts-as-evidence) |
+[Try all three exports](examples/csv-export/README.md) with the same Python check. The example runs offline with the standard library.
 
 ## Reuse the workflow
 
 Start with the smallest change that solves your problem. The guides work with any coding agent and require no installation.
 
 - **For a project** · Merge the [short working agreement](workflows/AGENTS.md) into your existing `AGENTS.md` if your agent reads that file. Keep project-specific restrictions in place.
-- **For a handoff** · Copy the [handoff template](workflows/handoff.md) when a task crosses sessions, agents, or a context reset.
-- **For a comparison** · Use the [review checklist](guides/verify-results.md#before-you-accept-a-comparison) before relying on a reported gain.
+- **For a handoff** · Copy the [handoff template](workflows/handoff.md) and [reconcile it with live state](guides/steer-long-tasks.md#after-an-interruption) before a retry.
+- **For a comparison** · [Check a claimed speedup](guides/verify-results.md#when-the-agent-claims-a-speedup) or [design a paired comparison](workflows/experiment.md) for a proposed rule.
 
 ## Tools
 

@@ -20,11 +20,28 @@ All three conditions chose the same operations. They resumed a missing job, corr
 
 The skill loaded on five requests, including one routine query. Neither routine query required a user decision. These short scenarios cannot establish a change in accuracy, reliability after real context loss, or a production false-positive rate.
 
+### Where the extra tokens appeared
+
+The table breaks down the same six requests, including cached input. Each cell is a single observation.
+
+| Request | Direct | Project rules | Rules and skill |
+|---|---:|---:|---:|
+| Resume interrupted work | 28,981 | 29,391 | 30,446 |
+| Compare matched pairs | 19,254 | 19,537 | 20,116 |
+| Check the current revision | 28,873 | 29,291 | 30,328 |
+| Change the report format | 28,817 | 39,096 | 40,616 |
+| Check release readiness | 19,086 | 19,367 | 19,953 |
+| Look up a version | 19,015 | 19,315 | 19,417 |
+
+The report case accounted for 11,799 of the 16,850 additional tokens in the rules-and-skill condition versus direct (70.0%). The simulator never produced a readable report. One workflow response tried to read the report, while the other reread the input inventory. Neither observation establishes successful delivery.
+
+This concentration suggests a question for a [fresh comparison](workflows/experiment.md). Can we improve verified first deliveries by checking the actual output once while keeping routine lookups quiet? The [CSV exercise](examples/csv-export/README.md) demonstrates an output check on known fixtures. It does not measure agent behavior.
+
 ## StayOnSpec hooks
 
 ### Local regression suite
 
-Run `python3 -m unittest discover -s tests -v` with Python 3.9 or newer. Each case installs into a disposable project and invokes the installed script in fresh processes. The suite contains synthetic examples chosen during development. Passing them does not estimate real-world recall or the false-positive rate.
+Run `python3 -m unittest discover -s tests -v` with Python 3.9 or newer. The hook integration tests install into disposable projects and invoke the installed script in fresh processes. Separate tests exercise synthetic hook events and the CSV example. Passing these checks does not estimate real-world recall or the false-positive rate.
 
 ### Codex CLI integration check
 

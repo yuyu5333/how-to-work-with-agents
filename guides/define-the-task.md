@@ -43,7 +43,7 @@ Leave implementation choices open when they have no bearing on the outcome. A mi
 
 ## Handle a correction
 
-Halfway through the task, the user adds “Include inactive accounts too.” Extend the fixture with an inactive record. Keep the existing header, the comma case and the local-only instruction. Run both checks on the revised output.
+Halfway through the task, the user adds “Include inactive accounts too.” Extend the fixture with an inactive record. Keep the existing header, the comma case and the local-only instruction. Replace the one-row expectation above with the [two-record check](../examples/csv-export/README.md) and run it on the revised output.
 
 A useful progress update is short enough to expose a misunderstanding early.
 

@@ -40,7 +40,7 @@ An agent can report both findings in two sentences.
 - Show both denominators. Separate unmatched items, retries and interrupted runs. Account for their costs where known.
 - Report uncertainty and any missing costs. A smaller prompt alone cannot establish lower total token usage.
 
-For an agent evaluation, include the share of tasks accepted on the first delivery, errors caught before a costly action, unnecessary interruptions and total tokens per task. Keep the same model, effort, permissions and budget across conditions.
+For an agent evaluation, use the [paired comparison worksheet](../workflows/experiment.md) to define first-delivery acceptance, unnecessary interruptions and cost before the first run.
 
 ## A useful final answer
 

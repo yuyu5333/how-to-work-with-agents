@@ -8,6 +8,8 @@ Include the intended outcome, the constraint that mattered, the first observable
 
 Write in English. Keep reusable guidance in `guides/`, copyable templates in `workflows/`, agent skills in `skills/` and tool implementations in `tools/`. Link the change from the relevant guide. Check local links and run any runnable examples before submitting.
 
+For an [executable example](examples/csv-export/README.md), include the expected failure, a nearby behavior that should stay intact and the evidence needed to accept a revision. To recommend a new default across tasks, [plan a comparison](workflows/experiment.md) and distinguish observations used to design the rule from independent checks.
+
 ## Change StayOnSpec
 
 Read the [tool documentation](tools/stayonspec/README.md). Include a regression case for a failure and a quiet control when changing a rule. Use disposable directories and synthetic events. Run the suite from the repository root.
